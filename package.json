@@ -1,0 +1,52 @@
+{
+  "name": "crestron-chd-contract",
+  "version": "2.0.1",
+  "description": "Crestron CH5 contract generator, validator, and universal CrComLib runtime",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./runtime": "./src/runtime.js",
+    "./parser": "./src/parser.js",
+    "./validator": "./src/validator.js"
+  },
+  "bin": {
+    "crestron-chd": "bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "examples"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "validate": "node ./bin/cli.js ./examples/index.html --validate",
+    "build:contracts": "node ./bin/cli.js ./examples/index.html -o ./output -n \"Room 1\" --docs --json"
+  },
+  "peerDependencies": {
+    "@crestron/ch5-crcomlib": "^2.20.0"
+  },
+  "peerDependenciesMeta": {
+    "@crestron/ch5-crcomlib": {
+      "optional": false
+    }
+  },
+  "keywords": [
+    "crestron",
+    "ch5",
+    "simpl-windows",
+    "crestron-construct",
+    "crcomlib",
+    "chd",
+    "cse2j"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@crestron/ch5-crcomlib": "2.21.0"
+  }
+}

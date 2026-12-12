@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CH5 Example</title></head>
+<body>
+  <main data-folder-name="Ground Floor">
+    <section data-contract-name="Bedroom1" data-contract-id="1">
+      <button type="button" data-digital-out="Light_Press" data-mode="momentary">Light</button>
+      <span data-digital-in="Light_fb">Off</span>
+      <button type="button" data-digital-out="Scene_Toggle" data-mode="toggle" data-debounce="300">Scene toggle</button>
+      <label>Volume</label>
+      <input type="range" min="0" max="65535" data-analog-out="MasterVolume" data-analog-in="MasterVolume_fb" data-display-scale="raw">
+      <output data-display-for="MasterVolume_fb">0</output>
+      <label>Dimmer</label>
+      <input type="range" min="0" max="100" data-analog-out="Dimmer" data-analog-in="Dimmer_fb" data-analog-min="0" data-analog-max="65535" data-display-scale="percentage">
+      <output data-display-for="Dimmer_fb">0%</output>
+      <input type="text" data-serial-out="SourceCommand" placeholder="Source command">
+      <output data-serial-in="SourceStatus_fb"></output>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+const pkg=JSON.parse(fs.readFileSync('package.json','utf8'));
+const key='@crestron/ch5-crcomlib';
+const old=pkg.devDependencies[key];
+const version=process.argv[2];
+if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error('Expected a stable release');
+if(version===old) process.exit(0);
+const [,m,p]=version.split(".").map(Number), [,om,op]=old.split(".").map(Number);
+if(m<om || (m===om && p<op)) throw Error("Downgrade blocked");
+if(version.split('.')[0]!==old.split('.')[0]) throw Error('Major update requires manual compatibility review');
+const [major,minor,patch]=pkg.version.split('.').map(Number);
+pkg.version=major+'.'+minor+'.'+(patch+1);
+pkg.devDependencies[key]=version;
+fs.writeFileSync('package.json',JSON.stringify(pkg,null,2)+'\n');
+fs.writeFileSync('README.md',fs.readFileSync('README.md','utf8').replace(/^# crestron-chd v[\d.]+/,'# crestron-chd v'+pkg.version).replace('CrComLib '+old,'CrComLib '+version));
+fs.writeFileSync('CHANGELOG.md',fs.readFileSync('CHANGELOG.md','utf8').replace('# Changelog','# Changelog\n\n## '+pkg.version+'\n\n- Updated the development dependency to CrComLib '+version+'.'));

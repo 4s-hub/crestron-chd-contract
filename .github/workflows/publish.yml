@@ -1,0 +1,83 @@
+name: Release CHD
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the checked version to npm if newer
+        type: boolean
+        default: false
+  schedule:
+    - cron: '17 6 * * *'
+concurrency: chd-release
+permissions:
+  contents: read
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.AUTO_PUBLISH == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release: ${{ steps.build.outputs.candidate }} 
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: build
+        run: |
+          set -eu
+          current=$(npm view crestron-chd-contract@latest version)
+          next=$(node -p 'require("./package.json").version')
+          if [ "$current" = "$next" ]; then
+            node scripts/sync.mjs "$(npm view @crestron/ch5-crcomlib@latest version)"
+            next=$(node -p 'require("./package.json").version')
+          fi
+          if [ "$next" = "$current" ]; then
+            echo "Already published $current"
+            exit 0
+          fi
+          node scripts/check-release.mjs "$current" "$next"
+          npm pkg set repository.type=git repository.url="git+https://github.com/$GITHUB_REPOSITORY.git"
+          npm install --package-lock-only --ignore-scripts
+          npm ci --ignore-scripts
+          npm test
+          npm run build:contracts
+          npm pack --ignore-scripts
+          mv "crestron-chd-contract-$next.tgz" release.tgz
+          npm publish release.tgz --dry-run --ignore-scripts
+          echo "candidate=$next" >> "$GITHUB_OUTPUT"
+      - if: steps.build.outputs.candidate && (github.event_name == 'schedule' || inputs.publish)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.candidate }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package.json package-lock.json README.md CHANGELOG.md
+          if ! git diff --cached --quiet; then git commit -m "Prepare CHD $VERSION"; fi
+          gh auth setup-git
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outputs.candidate && (github.event_name == 'schedule' || inputs.publish)
+        with:
+          name: release
+          path: release.tgz
+          if-no-files-found: error
+  publish:
+    needs: prepare
+    if: needs.prepare.outputs.release != '' && (github.event_name == 'schedule' || inputs.publish)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - run: npm publish release.tgz --access public --ignore-scripts

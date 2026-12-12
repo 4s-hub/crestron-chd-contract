@@ -1,0 +1,5 @@
+node_modules/
+output/
+*.tgz
+.env
+.npmrc
